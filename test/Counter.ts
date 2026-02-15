@@ -1,34 +1,60 @@
-import test from "node:test";
-import assert from "node:assert";
-import { network } from "hardhat";
+import { expect } from "chai";
+import { ethers } from "hardhat";
 
-test("starts at 0", async () => {
-  const { viem } = await network.connect();
+describe("Counter", function () {
 
-  const counter = await viem.deployContract("Counter");
+  async function deploy() {
+    const Counter = await ethers.getContractFactory("Counter");
+    const counter = await Counter.deploy();
+    await counter.deployed();
+    return counter;
+  }
 
-  const x = await counter.read.x();
-  assert.equal(x, 0n);
+  it("starts at 0", async function () {
+    const counter = await deploy();
+    expect((await counter.count()).toNumber()).to.equal(0);
+  });
+
+  it("increments once", async function () {
+    const counter = await deploy();
+    await counter.increment();
+    expect((await counter.count()).toNumber()).to.equal(1);
+  });
+
+  it("increments multiple times", async function () {
+    const counter = await deploy();
+    await counter.increment();
+    await counter.increment();
+    expect((await counter.count()).toNumber()).to.equal(2);
+  });
+
+  it("decrements correctly", async function () {
+    const counter = await deploy();
+    await counter.increment();
+    await counter.decrement();
+    expect((await counter.count()).toNumber()).to.equal(0);
+  });
+
+ it("reverts when decrementing below zero", async function () {
+  const counter = await deploy();
+
+  let failed = false;
+
+  try {
+    await counter.decrement();
+  } catch (e) {
+    failed = true;
+  }
+
+  expect(failed).to.equal(true);
 });
 
-test("inc adds 1", async () => {
-  const { viem } = await network.connect();
+  it("mixed increment + decrement works", async function () {
+    const counter = await deploy();
+    await counter.increment();
+    await counter.increment();
+    await counter.decrement();
+    expect((await counter.count()).toNumber()).to.equal(1);
+  });
 
-  const counter = await viem.deployContract("Counter");
-
-  await counter.write.inc();
-  const x = await counter.read.x();
-
-  assert.equal(x, 1n);
-});
-
-test("incBy adds custom number", async () => {
-  const { viem } = await network.connect();
-
-  const counter = await viem.deployContract("Counter");
-
-  await counter.write.incBy([7]);
-  const x = await counter.read.x();
-
-  assert.equal(x, 7n);
 });

@@ -1,20 +1,24 @@
-import { network } from "hardhat";
+import { ethers } from "hardhat";
+import * as dotenv from "dotenv";
+
+dotenv.config();
 
 async function main() {
-  const { viem } = await network.connect();
+  const address = process.env.COUNTER_ADDRESS!;
 
-  const counter = await viem.getContractAt(
-    "Counter",
-    "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9"
-  );
+  const counter = await ethers.getContractAt("Counter", address);
 
-  const before = await counter.read.x();
-  console.log("Before:", before);
+  const before = await counter.count();
+  console.log("Before:", before.toString());
 
-  await counter.write.inc();
+  const tx = await counter.increment();
+  await tx.wait();
 
-  const after = await counter.read.x();
-  console.log("After:", after);
+  const after = await counter.count();
+  console.log("After:", after.toString());
 }
 
-main().catch(console.error);
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
